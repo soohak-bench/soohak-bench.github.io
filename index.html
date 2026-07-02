@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SOOHAK Leaderboard</title>
+<meta name="description" content="SOOHAK — a mathematician-curated benchmark of research-level math. Avg@3 on Challenge and Refusal subsets." />
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --panel2:#fbfcfd; --line:#e6e8ee; --line2:#eef0f4;
+    --ink:#1a1d24; --sub:#5b6472; --dim:#98a0ad;
+    --acc:#2563eb; --acc-soft:#e8f0ff; --chal:#2563eb; --ref:#e8912a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans KR",sans-serif;
+    -webkit-font-smoothing:antialiased; padding:0 20px 80px;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{padding:48px 0 22px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .kicker{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:700}
+  h1{font-size:40px;line-height:1.05;margin:12px 0 8px;letter-spacing:-.025em}
+  h1 .g{color:var(--sub);font-weight:600}
+  .lede{color:var(--sub);max-width:620px;font-size:15px}
+  .lede b{color:var(--ink);font-weight:600}
+  .links{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .links a{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink)}
+  .links a:hover{border-color:var(--acc);color:var(--acc);text-decoration:none}
+  .links a.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .tracking{margin-top:16px;color:var(--sub);font-size:13.5px}
+  .tracking b{color:var(--ink);font-weight:700}
+  .htop{display:flex;gap:32px;align-items:center;justify-content:space-between}
+  .hleft{flex:1;min-width:0}
+  .hl{flex:none;text-align:center;background:linear-gradient(160deg,#fff5f2,#fdecea);border:1px solid #f2d2cb;border-radius:16px;padding:18px 24px;width:210px}
+  .hlnum{display:block;font-size:52px;font-weight:800;color:#d0402e;line-height:1;font-variant-numeric:tabular-nums}
+  .hl>div{color:#7a4a44;font-size:13.5px;line-height:1.35;margin-top:8px}
+  .hl b{color:#b0301e;font-weight:750}
+  .hlsub{display:block;color:#a98a85;font-size:12px;margin-top:3px}
+  @media(max-width:720px){.htop{flex-direction:column;align-items:stretch}.hl{width:auto}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;box-shadow:0 12px 34px -22px rgba(30,40,80,.35);margin-top:18px}
+  .phead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .caption{color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:750}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;margin-left:auto}
+  .seg button{background:none;border:0;color:var(--sub);padding:5px 13px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#fff}
+
+  .rrow{display:grid;grid-template-columns:172px 66px 1fr 46px;align-items:center;gap:11px;padding:4px 0}
+  .rlab{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+  .rlab .rk{color:var(--dim);font-variant-numeric:tabular-nums;margin-right:7px}
+  .rlab .m{font-weight:650}
+  .eff{justify-self:start;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:#eef0f4;color:#7b8494;white-space:nowrap}
+  .eff.hi{background:var(--acc-soft);color:var(--acc)}
+  .eff.na{background:transparent;color:var(--dim);padding-left:0}
+  .track{position:relative;background:var(--line2);border-radius:5px;height:20px}
+  .rfill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+  .rval{font-variant-numeric:tabular-nums;font-weight:700;font-size:13.5px;text-align:right}
+
+  /* frontier tracker (line chart) */
+  .legend{display:flex;gap:14px;align-items:center;color:var(--sub);font-size:12px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+  .lc-grid{stroke:var(--line2);stroke-width:1}
+  .lc-ax{fill:var(--dim);font-size:10px}
+  .lc-line{fill:none;stroke-width:2.5}
+  .lc-dot{stroke:#fff;stroke-width:1.5}
+  .lc-val{font-size:10.5px;font-weight:700}
+  .lc-leg{font-size:11px;font-weight:700}
+  .lctip{position:absolute;display:none;pointer-events:none;background:#0f1320;color:#fff;font-size:12px;line-height:1.55;padding:8px 11px;border-radius:9px;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);white-space:nowrap;z-index:6}
+  .lctip b{color:#fff}
+  .lctip .d{color:#aeb6c8;font-size:11px;margin-bottom:3px}
+  .tnote{color:var(--sub);font-size:12.5px;margin-top:12px}
+  .tnote b{color:var(--ink)}
+
+  .newslist{list-style:none;margin:0;padding:0}
+  .newslist li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line2);font-size:14px;color:var(--ink)}
+  .newslist li:first-child{border-top:0}
+  .newslist .date{flex:none;width:92px;color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+
+  .cite{margin-top:26px}
+  .cite h3{color:var(--ink);font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+  .cite pre{background:#0f1320;color:#d7deee;border-radius:12px;padding:16px 18px;overflow-x:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+  .copy{background:var(--panel);border:1px solid var(--line);color:var(--sub);font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;cursor:pointer}
+  .copy:hover{color:var(--ink)}
+
+  footer{margin-top:26px;color:var(--sub);font-size:13px}
+  footer h3{color:var(--ink);font-size:15px;margin:22px 0 8px}
+  footer ul{margin:0;padding-left:18px}
+  footer li{margin:5px 0}
+  footer code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+  a{color:var(--acc);text-decoration:none}
+  a:hover{text-decoration:underline}
+  @media(max-width:720px){h1{font-size:31px}.rrow{grid-template-columns:112px 56px 1fr 40px;gap:8px}.rlab{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="htop">
+      <div class="hleft">
+        <div class="kicker">SOOHAK · Math Benchmark</div>
+        <h1>SOOHAK <span class="g">Leaderboard</span></h1>
+        <p class="lede"><b>Avg@3</b> (%) of language models on <b>SOOHAK</b>, a mathematician-curated benchmark of research-level math — over two subsets: <b>Challenge</b> (340 hard items) and <b>Refusal</b> (99 unanswerable items).</p>
+        <div class="links">
+          <a class="primary" href="https://arxiv.org/abs/2605.09063" target="_blank" rel="noopener">📄 Paper ↗</a>
+          <a href="mailto:guijin.son@snu.ac.kr?subject=SOOHAK%20leaderboard%20%E2%80%94%20add%20a%20model">➕ Want to add your model?</a>
+        </div>
+        <div class="tracking">Tracking <b id="nmodels">23</b> models on <b>340</b> Challenge + <b>99</b> Refusal items.</div>
+      </div>
+      <div class="hl">
+        <span class="hlnum">46</span>
+        <div>Challenge problems remain <b>unsolved by any model</b><span class="hlsub">of 340</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== NEWS: add an entry by copying one <li> line below ===== -->
+  <div class="panel">
+    <div class="phead"><span class="caption">News</span></div>
+    <ul class="newslist" id="news">
+      <li><span class="date">2026-07-01</span><span>Added <b>gpt-5.5</b>, <b>Gemini-3.x</b>, <b>Claude-Opus-4.8</b>, and an open-weight fleet (Qwen3.x, DeepSeek-V4, Kimi-K2.7, GLM-5.2) — frontier models at high reasoning effort.</span></li>
+      <li><span class="date">2026-06</span><span>🎉 We release <b>SOOHAK</b>! — <a href="https://arxiv.org/abs/2605.09063" target="_blank" rel="noopener">arXiv:2605.09063</a>.</span></li>
+    </ul>
+  </div>
+  <!-- ============================================================= -->
+
+  <div class="panel">
+    <div class="phead">
+      <span class="caption" id="rcap"></span>
+      <div class="seg" id="rmetric">
+        <button data-m="cAvg" class="on">Challenge</button>
+        <button data-m="rAvg">Refusal</button>
+      </div>
+    </div>
+    <div id="ranking"></div>
+  </div>
+
+  <div class="panel">
+    <div class="phead">
+      <span class="caption">Frontier tracker · Challenge problems solved by ≤N models over time</span>
+      <div class="legend" style="margin-left:auto">
+        <span><i style="background:#e05252"></i>no model</span>
+        <span><i style="background:#e8912a"></i>≤1 model</span>
+        <span><i style="background:#2563eb"></i>≤2 models</span>
+      </div>
+    </div>
+    <div id="trkchart"></div>
+    <div class="tnote">Cumulative over every model released to date (pass@3, 340 Challenge items). As the field advanced, problems <b>solved by no model</b> fell <b>289 → 46</b> and <b>solved by ≤2 models</b> fell <b>340 → 86</b>. Hover a point for the model(s) released that day.</div>
+  </div>
+
+  <div class="panel">
+    <div class="phead"><span class="caption">Uniquely solved · Challenge</span></div>
+    <div id="uniq"></div>
+    <div class="tnote">Challenge problems (of 340) that <b>exactly one</b> model solves — cracks no other model can reproduce, so they show where each model uniquely extends the frontier. Across all models, <b>gpt-5.5</b> alone gets <b>15</b> that every other model misses.</div>
+  </div>
+
+  <div class="cite">
+    <h3>How to cite <button class="copy" id="copy">Copy</button></h3>
+    <pre id="bib">@article{son2026soohak,
+  title={Soohak: A Mathematician-Curated Benchmark for Evaluating Research-level Math Capabilities of LLMs},
+  author={Son, Guijin and Kim, Seungone and Arnett, Catherine and Ko, Hyunwoo and Lee, Hyein and Kang, Hyeonah and Longxi, Jiang and Yun, Jin and Lee, JungYup and Lee, Kyungmin and others},
+  journal={arXiv preprint arXiv:2605.09063},
+  year={2026}
+}</pre>
+  </div>
+
+  <footer>
+    <h3>Methodology</h3>
+    <ul>
+      <li><b>Metric.</b> Each model answers in an <code>&lt;answer&gt;…&lt;/answer&gt;</code> block, sampled 3× per item; a judge verdicts each against the gold answer. <b>Avg@3</b> = mean fraction correct across the 3 samples. Empty / truncated generations count as incorrect.</li>
+      <li><b>Reasoning effort.</b> The effort tag on each row: frontier models set to <b>high</b>; open-weight models run with no effort param, so the tag reflects the OpenRouter default — deepseek-v4 = high; qwen3.x / kimi reason by default with no exposed levels (kimi mandatory).</li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+const ROWS=[
+ {model:"gpt-5.5",eff:"high",prov:"OpenAI",cAvg:64.4,rAvg:87.5},
+ {model:"gpt-5.5",eff:"medium",prov:"OpenAI",cAvg:58.7,rAvg:88.6},
+ {model:"claude-opus-4.8",eff:"high",prov:"Anthropic",cAvg:54.3,rAvg:54.9},
+ {model:"gemini-3.1-pro",eff:"high",prov:"Google",cAvg:53.9,rAvg:49.2},
+ {model:"gemini-3.5-flash",eff:"high",prov:"Google",cAvg:51.7,rAvg:45.5},
+ {model:"qwen3.7-max",eff:"default",prov:"Alibaba",cAvg:47.1,rAvg:43.1},
+ {model:"kimi-k2.7-code",eff:"on",prov:"Moonshot",cAvg:42.8,rAvg:72.7},
+ {model:"qwen3.7-plus",eff:"default",prov:"Alibaba",cAvg:38.8,rAvg:42.4},
+ {model:"qwen3.5-397b-a17b",eff:"default",prov:"Alibaba",cAvg:32.7,rAvg:47.5},
+ {model:"glm-5.2",eff:"high",prov:"Zhipu AI",cAvg:30.9,rAvg:62.3},
+ {model:"deepseek-v4-pro",eff:"high",prov:"DeepSeek",cAvg:28.2,rAvg:50.5},
+ {model:"deepseek-v4-flash",eff:"high",prov:"DeepSeek",cAvg:26.0,rAvg:43.8},
+ {model:"Gemini-3-Pro",eff:"na",prov:"Google",cAvg:30.39,rAvg:41.41},
+ {model:"GPT-5",eff:"na",prov:"OpenAI",cAvg:26.37,rAvg:43.09},
+ {model:"GPT-5-Mini",eff:"na",prov:"OpenAI",cAvg:18.82,rAvg:41.08},
+ {model:"Grok-4.1-Fast",eff:"na",prov:"xAI",cAvg:18.43,rAvg:35.35},
+ {model:"Gemini-3-Flash",eff:"na",prov:"Google",cAvg:15.69,rAvg:43.10},
+ {model:"Kimi-2.5",eff:"na",prov:"Moonshot",cAvg:13.87,rAvg:29.97},
+ {model:"GPT-OSS-120B",eff:"na",prov:"OpenAI",cAvg:11.27,rAvg:43.77},
+ {model:"Claude-Opus-4.5",eff:"na",prov:"Anthropic",cAvg:10.39,rAvg:26.60},
+ {model:"GLM-5",eff:"na",prov:"Zhipu AI",cAvg:9.61,rAvg:49.49},
+ {model:"Qwen3-235B-A22B-thinking",eff:"na",prov:"Alibaba",cAvg:8.04,rAvg:2.69},
+ {model:"Claude-Sonnet-4.5",eff:"na",prov:"Anthropic",cAvg:5.69,rAvg:27.61},
+];
+const MEDAL=["🥇","🥈","🥉"];
+const NAME={cAvg:"Challenge",rAvg:"Refusal"};
+const EFF={high:"high",medium:"medium",on:"—",default:"—",na:"—"};
+const EFFTITLE={high:"high reasoning effort",medium:"medium reasoning effort",on:"reasoning mandatory · no effort levels",default:"reasoning on by default · no effort levels",na:"not reported (SOOHAK paper baseline)"};
+let rmetric="cAvg";
+
+function ranking(){
+  document.getElementById("rcap").textContent=NAME[rmetric]+" · Avg@3 (%) — highest → lowest";
+  const rows=[...ROWS].sort((a,b)=>b[rmetric]-a[rmetric]);
+  const max=Math.max(...ROWS.map(r=>r[rmetric]));
+  const col=rmetric==="cAvg"?"var(--chal)":"var(--ref)";
+  document.getElementById("ranking").innerHTML=rows.map((d,i)=>{
+    const medal=i<3?MEDAL[i]:`<span class="rk">${i+1}</span>`;
+    const cls="eff"+(d.eff==="high"||d.eff==="medium"?" hi":" na");
+    return `<div class="rrow" title="${d.model} · ${d.prov}">
+      <div class="rlab">${medal} <span class="m">${d.model}</span></div>
+      <div class="${cls}" title="${EFFTITLE[d.eff]}">${EFF[d.eff]}</div>
+      <div class="track"><div class="rfill" style="width:${(d[rmetric]/max*100).toFixed(1)}%;background:${col}"></div></div>
+      <div class="rval">${d[rmetric].toFixed(1)}</div>
+    </div>`;
+  }).join("");
+}
+document.querySelectorAll("#rmetric button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#rmetric button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); rmetric=b.dataset.m; ranking();
+}));
+document.getElementById("copy").addEventListener("click",e=>{
+  navigator.clipboard.writeText(document.getElementById("bib").textContent).then(()=>{
+    e.target.textContent="Copied!"; setTimeout(()=>e.target.textContent="Copy",1500);
+  });
+});
+document.getElementById("nmodels").textContent=ROWS.length;
+ranking();
+
+// Frontier tracker — cumulative line chart over model release dates (days since 2025-07-01)
+const PTS=[
+ {d:24,n0:289,n1:340,n2:340,date:"2025-07-25",add:"Qwen3-235B"},
+ {d:35,n0:251,n1:315,n2:340,date:"2025-08-05",add:"GPT-OSS-120B"},
+ {d:37,n0:212,n1:279,n2:317,date:"2025-08-07",add:"GPT-5-Mini"},
+ {d:90,n0:204,n1:269,n2:309,date:"2025-09-29",add:"Claude-Sonnet-4.5"},
+ {d:140,n0:157,n1:223,n2:278,date:"2025-11-18",add:"Gemini-3-Pro"},
+ {d:141,n0:150,n1:199,n2:251,date:"2025-11-19",add:"Grok-4.1-Fast"},
+ {d:146,n0:142,n1:195,n2:238,date:"2025-11-24",add:"Claude-Opus-4.5"},
+ {d:169,n0:136,n1:191,n2:225,date:"2025-12-17",add:"Gemini-3-Flash"},
+ {d:210,n0:135,n1:187,n2:219,date:"2026-01-27",add:"Kimi-2.5"},
+ {d:225,n0:135,n1:180,n2:212,date:"2026-02-11",add:"GLM-5"},
+ {d:230,n0:120,n1:161,n2:189,date:"2026-02-16",add:"Qwen3.5-397B"},
+ {d:233,n0:87,n1:140,n2:166,date:"2026-02-19",add:"Gemini-3.1-Pro"},
+ {d:296,n0:56,n1:101,n2:143,date:"2026-04-23",add:"GPT-5.5"},
+ {d:297,n0:55,n1:92,n2:125,date:"2026-04-24",add:"DeepSeek-V4 (Pro & Flash)"},
+ {d:323,n0:49,n1:80,n2:103,date:"2026-05-20",add:"Gemini-3.5-Flash, Qwen3.7-Max"},
+ {d:331,n0:46,n1:75,n2:93,date:"2026-05-28",add:"Claude-Opus-4.8"},
+ {d:335,n0:46,n1:74,n2:92,date:"2026-06-01",add:"Qwen3.7-Plus"},
+ {d:346,n0:46,n1:74,n2:88,date:"2026-06-12",add:"Kimi-K2.7-Code"},
+ {d:347,n0:46,n1:73,n2:86,date:"2026-06-13",add:"GLM-5.2"},
+];
+function tracker(){
+  const W=640,H=270,padL=32,padT=14,padB=32;
+  const x0=padL,x1=W-26,y0=H-padB,y1=padT,xmax=360,ymax=340;
+  const sx=d=>x0+(d/xmax)*(x1-x0), sy=v=>y0-(v/ymax)*(y0-y1);
+  let g="";
+  [0,100,200,300].forEach(v=>{const Y=sy(v);g+=`<line x1="${x0}" y1="${Y}" x2="${x1}" y2="${Y}" class="lc-grid"/><text x="${x0-6}" y="${Y+3}" class="lc-ax" text-anchor="end">${v}</text>`;});
+  [[31,"Aug '25"],[92,"Oct"],[153,"Dec"],[215,"Feb '26"],[274,"Apr"],[335,"Jun"]].forEach(([d,l])=>{const X=sx(d);g+=`<text x="${X}" y="${y0+15}" class="lc-ax" text-anchor="middle">${l}</text>`;});
+  [["n0","#e05252"],["n1","#e8912a"],["n2","#2563eb"]].forEach(([k,col])=>{
+    g+=`<polyline points="${PTS.map(p=>sx(p.d).toFixed(1)+","+sy(p[k]).toFixed(1)).join(" ")}" class="lc-line" stroke="${col}"/>`;
+    PTS.forEach(p=>{g+=`<circle cx="${sx(p.d).toFixed(1)}" cy="${sy(p[k]).toFixed(1)}" r="3" class="lc-dot" fill="${col}"/>`;});
+  });
+  const trk=document.getElementById("trkchart");
+  trk.style.position="relative";
+  trk.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${g}<line id="lcguide" y1="${y1}" y2="${y0}" stroke="#c7ccd6" stroke-dasharray="3 3" style="display:none"/></svg>`;
+  const tip=document.createElement("div"); tip.className="lctip"; trk.appendChild(tip);
+  const svg=trk.querySelector("svg"), guide=svg.querySelector("#lcguide");
+  const XS=PTS.map(p=>({vx:sx(p.d),p}));
+  svg.addEventListener("mousemove",e=>{
+    const r=svg.getBoundingClientRect(), vbx=(e.clientX-r.left)/r.width*W;
+    let best=XS[0],bd=1e9; for(const o of XS){const dd=Math.abs(o.vx-vbx); if(dd<bd){bd=dd;best=o;}}
+    const p=best.p;
+    guide.setAttribute("x1",best.vx); guide.setAttribute("x2",best.vx); guide.style.display="block";
+    tip.innerHTML=`<div class="d">${p.date} · +${p.add}</div><span style="color:#e05252">■</span> no model: <b>${p.n0}</b><br><span style="color:#e8912a">■</span> ≤1 model: <b>${p.n1}</b><br><span style="color:#2563eb">■</span> ≤2 models: <b>${p.n2}</b>`;
+    tip.style.display="block";
+    const lx=e.clientX-r.left, ly=e.clientY-r.top;
+    tip.style.left=Math.min(lx+14, r.width-150)+"px";
+    tip.style.top=Math.max(ly-10,0)+"px";
+  });
+  svg.addEventListener("mouseleave",()=>{tip.style.display="none"; guide.style.display="none";});
+}
+tracker();
+
+// Uniquely solved (Challenge, pass@3) — re-run fleet
+const UNIQ=[["gpt-5.5",15],["gemini-3.5-flash",4],["claude-opus-4.8",3],["Claude-Opus-4.5",2],["Claude-Sonnet-4.5",1],["Qwen3-235B",1],["gemini-3.1-pro",1]];
+const umax=Math.max(...UNIQ.map(u=>u[1]));
+document.getElementById("uniq").innerHTML=UNIQ.map(([m,c])=>`
+  <div class="rrow" style="grid-template-columns:172px 1fr 46px" title="${m}">
+    <div class="rlab" title="${m}"><span class="m">${m}</span></div>
+    <div class="track"><div class="rfill" style="width:${(c/umax*100).toFixed(1)}%;background:var(--chal)"></div></div>
+    <div class="rval">${c}</div>
+  </div>`).join("");
+</script>
+</body>
+</html>
